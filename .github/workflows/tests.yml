@@ -36,9 +36,11 @@ jobs:
           uv sync --frozen
           uv run playwright install --with-deps chromium
           npm ci
-      - name: Скиллы и линтер тестов
+      - name: Скиллы, тест-дизайн и линтер тестов
         run: |
           uv run python tools/check_skills.py
+          for d in specs/features/*/; do uv run python .agents/skills/test-design/scripts/check_design.py "$d"; done
+          uv run python tools/trace.py
           uv run python tools/lint_tests.py
           uv run python tools/lint_tests.py tests/_bad_examples --expect
       - name: Контракт сервиса не изменился
