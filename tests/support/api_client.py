@@ -40,6 +40,11 @@ class BookShelfApi:
         return self._call(f"Найти книги по названию \"{text}\"", "GET", "/books",
                           params={"search": text, "limit": 100})
 
+    def list_books(self, **params) -> httpx.Response:
+        """Каталог с фильтрами: search, min_price, max_price, in_stock, sort_by, sort_order, skip, limit."""
+        shown = ", ".join(f"{k}={v}" for k, v in params.items())
+        return self._call(f"Каталог книг ({shown})", "GET", "/books", params=params)
+
     # --- учебные эндпоинты с багами
     def discount(self, price: float, percent: float) -> httpx.Response:
         return self._call(f"Посчитать цену {price} со скидкой {percent}%", "GET",
