@@ -11,7 +11,7 @@ PY ?= python3
 endif
 RESULTS ?= allure-results
 
-.PHONY: help install test test-api test-ui test-bugs lint contract skills design trace check report report-open doctor audit reads
+.PHONY: help install test test-api test-ui test-bugs lint contract skills design trace check report report-open doctor audit reads agent which-model
 
 help: ## Показать цели
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -70,3 +70,10 @@ audit: ## Тексты для агента: сколько их и что все
 
 reads: ## Что агент реально читал в сессиях Claude Code
 	$(PY) tools/session_reads.py
+
+agent: ## Claude Code с первой доступной моделью (ключ из .env или вход). Аргументы: ARGS="-p ..."
+	@$(PY) tools/agent.py -- $(ARGS)
+
+which-model: ## Какую модель выберет make agent и почему, без запуска
+	@$(PY) tools/agent.py --list
+	@$(PY) tools/agent.py --which

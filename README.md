@@ -113,15 +113,16 @@ python bench/run_ablation.py --dry-run   # план эксперимента: т
 
 ## Модели
 
-Claude Code работает не только с Claude. Готовые профили запуска - в `scripts/run/`, ключи - в `.env` (образец - `.env.example`):
+Claude Code работает не только с Claude. Впиши в `.env` любой ключ из `.env.example` (DeepSeek, рублевые ProxyAPI, Polza, AITUNNEL, OpenRouter, Kimi, GLM, Qwen и другие) или укажи локальную модель Ollama - и запускай одной командой:
 
 ```bash
-scripts/run/claude-anthropic.sh   # Claude
-scripts/run/claude-deepseek.sh    # DeepSeek
-scripts/run/claude-ollama.sh      # Ollama локально или Ollama Cloud
+make which-model   # какие ключи найдены и какую модель возьмет агент, без запуска
+make agent         # Claude Code с первой доступной моделью
 ```
 
-Что выбрать для слабого ноутбука и чем модели отличаются - [docs/models/README.md](docs/models/README.md).
+`make agent` перебирает провайдеров по порядку и берет первый, для которого есть ключ. Нужен конкретный - `LLM_PROVIDER=deepseek make agent`. Как работает перебор, что делать, если ключей несколько, и почему YandexGPT и GigaChat напрямую не подключаются - [docs/models/README.md](docs/models/README.md).
+
+Старые профили `scripts/run/claude-*.sh` тоже работают.
 
 ## Готовые скиллы
 
@@ -173,6 +174,7 @@ docs/
   connect/  models/        подключение агентов и моделей
   text-audit.md            методика аудита текста
   skills-catalog.md        где брать готовые скиллы
+tools/agent.py             make agent: автовыбор модели, список провайдеров - tools/llm_providers.toml
 scripts/run/               профили запуска Claude Code с разными моделями
 examples/personal-skills/  пример личного скилла (allure-ru)
 allurerc.mjs               настройки отчета Allure 3
