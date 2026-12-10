@@ -10,4 +10,5 @@ allure-report/
 test-results/
 *.local.md
 .claude/settings.local.json
+/.idea/
 .DS_Store
