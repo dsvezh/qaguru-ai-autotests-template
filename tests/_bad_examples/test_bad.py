@@ -118,3 +118,20 @@ def test_someone_elses_data(api):
 def test_xpath_locator(page):
     page.goto("https://qahacking.up.railway.app/library")
     assert page.locator("//div[@id='grid']").is_visible()
+
+
+# expect: T015
+@allure.title("Вход: пароль из 8 символов - статус ok")
+@pytest.mark.req("BS-12")
+def test_whole_login_response(api):
+    response = api.practice_login(username="autotest_bs12", password="a" * 8)
+    assert response.json() == {"status": "ok"}
+
+
+# expect: T015
+@allure.title("Книга: создание - ответ содержит данные книги")
+@pytest.mark.req("BS-1")
+def test_whole_book_response_via_variable(api, books):
+    book = books.book()
+    data = api.get_book(book["id"]).json()
+    assert {"title": book["title"]} == data

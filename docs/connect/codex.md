@@ -11,7 +11,9 @@
 
 **Проверить:** спросить "какие инструкции и скиллы ты загрузил?" - в ответе `AGENTS.md` и пять скиллов.
 
-**Хуки:** есть, свой файл `.codex/hooks.json`, события `PreToolUse` и `PostToolUse`, блокировка кодом выхода 2 [3]. В шаблоне не настроены: формат близок к Claude Code, скрипты `tools/hooks/` можно подключить так же.
+**Хук Git.** `.codex/hooks.json` подключает `tools/hooks/guard_git.py` к `PreToolUse`. Скрипт возвращает `permissionDecision: "deny"` для запрещённых команд. Проверь хук и подтверди доверие в **Settings → Hooks** в Codex Desktop или через `/hooks` в CLI [3].
+
+Если файл хука появился после начала чата, открой новый чат в том же проекте. Попроси агента выполнить `git commit --dry-run -m demo-hook`. Сообщение `Command blocked by PreToolUse hook: BLOCKED: git commit` подтверждает блокировку. Ошибка доступа к `.git/index.lock` означает, что Git уже запустился.
 
 **Типовые проблемы:** изменения в `AGENTS.md` не видны - Codex читает их при старте, перезапусти сессию. Лимит размера инструкций - 32 КБ (`project_doc_max_bytes`) [1].
 

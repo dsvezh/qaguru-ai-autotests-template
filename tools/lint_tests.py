@@ -33,6 +33,7 @@ RULES = {
     "T012": "assert с or: тест проходит при любом из вариантов и прячет падение",
     "T013": "id-литерал в вызове api: тест зависит от чужих данных, свои - через фикстуру books",
     "T014": "XPath в локаторе: локаторы - по id, роли или тексту (tests/ui/AGENTS.md)",
+    "T015": "сравнение всего ответа json() со словарём: проверяй поля из требования (ADR-0005)",
 }
 # Вызовы клиента, где первый аргумент - id корзины или товара
 ID_CALLS = {"get_book", "delete_book"}
@@ -104,6 +105,52 @@ def has_check(func: ast.FunctionDef) -> bool:
     return False
 
 
+class JsonComparisons(ast.NodeVisitor):
+    """Отслеживает простые присваивания в пределах одного теста."""
+
+    def __init__(self):
+        self.names: dict[str, str] = {}
+        self.lines: list[int] = []
+
+    def kind(self, node: ast.expr) -> str:
+        if isinstance(node, ast.Name):
+            return self.names.get(node.id, "")
+        if isinstance(node, (ast.Dict, ast.DictComp)):
+            return "dict"
+        if isinstance(node, ast.Call):
+            if isinstance(node.func, ast.Attribute) and node.func.attr == "json":
+                return "json"
+            if isinstance(node.func, ast.Name) and node.func.id == "dict":
+                return "dict"
+        return ""
+
+    def visit_Name(self, node: ast.Name):
+        if isinstance(node.ctx, (ast.Store, ast.Del)):
+            self.names.pop(node.id, None)
+
+    def visit_Assign(self, node: ast.Assign):
+        kind = self.kind(node.value)
+        self.generic_visit(node)
+        for target in node.targets:
+            if isinstance(target, ast.Name):
+                self.names[target.id] = kind
+
+    def visit_AnnAssign(self, node: ast.AnnAssign):
+        kind = self.kind(node.value) if node.value else ""
+        self.generic_visit(node)
+        if isinstance(node.target, ast.Name):
+            self.names[node.target.id] = kind
+
+    def visit_Compare(self, node: ast.Compare):
+        left = node.left
+        for op, right in zip(node.ops, node.comparators):
+            if isinstance(op, (ast.Eq, ast.NotEq)) and {self.kind(left), self.kind(right)} == {"json", "dict"}:
+                self.lines.append(node.lineno)
+                break
+            left = right
+        self.generic_visit(node)
+
+
 def check_test(path: str, func: ast.FunctionDef, rules: set[str]) -> list[Violation]:
     out = []
 
@@ -137,6 +184,10 @@ def check_test(path: str, func: ast.FunctionDef, rules: set[str]) -> list[Violat
                     if isinstance(arg, ast.Constant) and isinstance(arg.value, int) \
                             and arg.value < NOT_FOUND_ID_MIN:
                         add(node.lineno, "T013", f"{name}(..., {arg.value}, ...)")
+    comparisons = JsonComparisons()
+    comparisons.visit(func)
+    for line in comparisons.lines:
+        add(line, "T015")
     ids = req_ids(func)
     if ids is None or not ids:
         add(func.lineno, "T004")
@@ -202,7 +253,7 @@ def expected(path: Path) -> set[tuple[str, str]]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Проверки автотестов (правила T001-T014)")
+    parser = argparse.ArgumentParser(description="Проверки автотестов (правила T001-T015)")
     parser.add_argument("paths", nargs="*")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--expect", action="store_true",
